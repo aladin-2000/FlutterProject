@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/cart_item.dart';
 import '../models/order.dart';
 import '../services/order_service.dart';
 
@@ -48,6 +49,8 @@ class OrderProvider extends ChangeNotifier {
   Future<OrderModel?> placeOrder({
     required String deliveryAddress,
     required String paymentMethod,
+    required List<CartItemModel> cartItems,
+    required double totalAmount,
     String? phone,
   }) async {
     _placing = true;
@@ -57,8 +60,11 @@ class OrderProvider extends ChangeNotifier {
       final order = await _orderService.placeOrder(
         deliveryAddress: deliveryAddress,
         paymentMethod: paymentMethod,
+        cartItems: cartItems,
+        totalAmount: totalAmount,
         phone: phone,
       );
+      // Prepend to order list so it immediately shows in history
       _orders.insert(0, order);
       _placing = false;
       notifyListeners();

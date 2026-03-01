@@ -7,6 +7,8 @@ import '../../providers/cart_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/category_card.dart';
 import '../../widgets/product_card.dart';
+import '../../widgets/cart_item_tile.dart';
+import '../../widgets/custom_button.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,7 +19,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _navIndex = 0;
-  final _searchCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -32,21 +33,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
-  void dispose() {
-    _searchCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _navIndex,
         children: const [
           _DiscoverTab(),
-          _SearchTabPlaceholder(),
-          _CartTabPlaceholder(),
-          _ProfileTabPlaceholder(),
+          _SearchTab(),
+          _CartTab(),
+          _ProfileTab(),
         ],
       ),
       bottomNavigationBar: Consumer<CartProvider>(
@@ -54,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
           currentIndex: _navIndex,
           onTap: (i) {
             setState(() => _navIndex = i);
+            // Refresh cart whenever cart tab is tapped
             if (i == 2) context.read<CartProvider>().loadCart();
           },
           items: [
@@ -92,10 +88,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// ─── Discover Tab ────────────────────────────────────────────────────────────
-class _DiscoverTab extends StatelessWidget {
+// ─── Discover Tab ─────────────────────────────────────────────────────────────
+// StatefulWidget so category selection state is maintained correctly
+class _DiscoverTab extends StatefulWidget {
   const _DiscoverTab();
 
+  @override
+  State<_DiscoverTab> createState() => _DiscoverTabState();
+}
+
+class _DiscoverTabState extends State<_DiscoverTab> {
   @override
   Widget build(BuildContext context) {
     final auth = context.read<AuthProvider>();
@@ -212,7 +214,7 @@ class _DiscoverTab extends StatelessWidget {
               ),
             ),
 
-            // Categories
+            // Categories heading
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -223,6 +225,8 @@ class _DiscoverTab extends StatelessWidget {
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+            // Category chips
             SliverToBoxAdapter(
               child: Consumer<ProductProvider>(
                 builder: (_, pp, __) {
@@ -237,8 +241,9 @@ class _DiscoverTab extends StatelessWidget {
                       itemCount: pp.categories.length + 1,
                       itemBuilder: (_, i) {
                         if (i == 0) {
+                          // "All" chip
                           return CategoryCard(
-                            category: _allCategory(),
+                            category: CategoryModel(id: null, name: 'All'),
                             isSelected: pp.selectedCategoryId == null,
                             onTap: () => pp.loadProducts(),
                           );
@@ -258,11 +263,22 @@ class _DiscoverTab extends StatelessWidget {
 
             // Products heading
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-                child: Text(
-                  'Popular Items',
-                  style: Theme.of(context).textTheme.headlineSmall,
+              child: Consumer<ProductProvider>(
+                builder: (_, pp, __) => Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+                  child: Text(
+                    pp.selectedCategoryId == null
+                        ? 'All Items'
+                        : (pp.categories
+                                  .cast<CategoryModel?>()
+                                  .firstWhere(
+                                    (c) => c?.id == pp.selectedCategoryId,
+                                    orElse: () => null,
+                                  )
+                                  ?.name ??
+                              'Items'),
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
                 ),
               ),
             ),
@@ -308,7 +324,8 @@ class _DiscoverTab extends StatelessWidget {
                         onTap: () => Navigator.pushNamed(
                           context,
                           '/product-detail',
-                          arguments: product.id,
+                          arguments:
+                              product, // Bug 2 fix: pass full ProductModel
                         ),
                         onAddToCart: () async {
                           await context.read<CartProvider>().addItem(
@@ -344,15 +361,24 @@ class _DiscoverTab extends StatelessWidget {
       ),
     );
   }
-
-  CategoryModel _allCategory() {
-    return CategoryModel(id: null, name: 'All');
-  }
 }
 
 // ─── Search Tab ───────────────────────────────────────────────────────────────
-class _SearchTabPlaceholder extends StatelessWidget {
-  const _SearchTabPlaceholder();
+class _SearchTab extends StatefulWidget {
+  const _SearchTab();
+
+  @override
+  State<_SearchTab> createState() => _SearchTabState();
+}
+
+class _SearchTabState extends State<_SearchTab> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -362,19 +388,31 @@ class _SearchTabPlaceholder extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(20),
             child: TextField(
+              controller: _ctrl,
               autofocus: false,
               decoration: InputDecoration(
                 hintText: 'Search food...',
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon: const Icon(Icons.mic_none),
+                suffixIcon: _ctrl.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _ctrl.clear();
+                          context.read<ProductProvider>().search('');
+                        },
+                      )
+                    : const Icon(Icons.mic_none),
               ),
-              onChanged: (q) => context.read<ProductProvider>().search(q),
+              onChanged: (q) {
+                setState(() {}); // rebuild to show/hide clear button
+                context.read<ProductProvider>().search(q);
+              },
             ),
           ),
           Expanded(
             child: Consumer<ProductProvider>(
               builder: (_, pp, __) {
-                if (pp.searchResults.isEmpty) {
+                if (_ctrl.text.isEmpty) {
                   return Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -389,31 +427,80 @@ class _SearchTabPlaceholder extends StatelessWidget {
                     ),
                   );
                 }
+                if (pp.searchResults.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.no_food,
+                          size: 64,
+                          color: AppTheme.textLight,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'No results for "${_ctrl.text}"',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  );
+                }
                 return ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   itemCount: pp.searchResults.length,
                   itemBuilder: (_, i) {
                     final p = pp.searchResults[i];
-                    return ListTile(
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: p.image != null
-                            ? Image.network(
-                                p.image!,
-                                width: 50,
-                                height: 50,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
-                                    const Icon(Icons.fastfood),
-                              )
-                            : const Icon(Icons.fastfood),
-                      ),
-                      title: Text(p.name),
-                      subtitle: Text('\$${p.price.toStringAsFixed(2)}'),
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        '/product-detail',
-                        arguments: p.id,
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: ListTile(
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: p.image != null
+                              ? Image.network(
+                                  p.image!,
+                                  width: 56,
+                                  height: 56,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      const Icon(Icons.fastfood),
+                                )
+                              : const Icon(Icons.fastfood),
+                        ),
+                        title: Text(
+                          p.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          '\$${p.price.toStringAsFixed(2)}',
+                          style: const TextStyle(color: AppTheme.primaryColor),
+                        ),
+                        trailing: IconButton(
+                          icon: const Icon(
+                            Icons.add_shopping_cart,
+                            color: AppTheme.primaryColor,
+                          ),
+                          onPressed: () async {
+                            await context.read<CartProvider>().addItem(
+                              p.id!,
+                              1,
+                            );
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('${p.name} added to cart!'),
+                                  backgroundColor: AppTheme.successColor,
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          '/product-detail',
+                          arguments: p, // Bug 2 fix: pass full ProductModel
+                        ),
                       ),
                     );
                   },
@@ -427,23 +514,133 @@ class _SearchTabPlaceholder extends StatelessWidget {
   }
 }
 
-// ─── Cart Tab (inline redirect) ───────────────────────────────────────────────
-class _CartTabPlaceholder extends StatelessWidget {
-  const _CartTabPlaceholder();
+// ─── Cart Tab ─────────────────────────────────────────────────────────────────
+// Rendered inline in IndexedStack — no Navigator.pushNamed in build()
+class _CartTab extends StatelessWidget {
+  const _CartTab();
 
   @override
   Widget build(BuildContext context) {
-    // Push to proper cart screen within this build cycle using a post-frame callback
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Navigator.pushNamed(context, '/cart');
-    });
-    return const SizedBox();
+    return SafeArea(
+      child: Consumer<CartProvider>(
+        builder: (_, cart, __) {
+          if (cart.loading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (cart.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.shopping_cart_outlined,
+                    size: 80,
+                    color: AppTheme.textLight,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Your cart is empty',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('Add some delicious items!'),
+                ],
+              ),
+            );
+          }
+
+          return Column(
+            children: [
+              // Header
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.shopping_cart,
+                      color: AppTheme.primaryColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'My Cart',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ],
+                ),
+              ),
+
+              // Items list
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: cart.items.length,
+                  itemBuilder: (_, i) {
+                    final item = cart.items[i];
+                    final productId = item.productId ?? item.product?.id ?? '';
+                    return CartItemTile(
+                      item: item,
+                      onRemove: () => cart.removeItem(productId),
+                      onQuantityChanged: (q) => cart.updateItem(productId, q),
+                    );
+                  },
+                ),
+              ),
+
+              // Summary + Checkout button
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceColor,
+                  boxShadow: AppTheme.mediumShadow,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppTheme.radiusLarge),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${cart.totalItems} item${cart.totalItems == 1 ? '' : 's'}',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        Text(
+                          '\$${cart.totalAmount.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            color: AppTheme.primaryColor,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    CustomButton(
+                      label: 'Proceed to Checkout',
+                      icon: Icons.arrow_forward,
+                      width: double.infinity,
+                      onPressed: () =>
+                          Navigator.pushNamed(context, '/checkout'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }
 
-// ─── Profile Tab (inline redirect) ────────────────────────────────────────────
-class _ProfileTabPlaceholder extends StatelessWidget {
-  const _ProfileTabPlaceholder();
+// ─── Profile Tab ───────────────────────────────────────────────────────────────
+class _ProfileTab extends StatelessWidget {
+  const _ProfileTab();
 
   @override
   Widget build(BuildContext context) {

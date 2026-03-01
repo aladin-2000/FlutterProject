@@ -17,7 +17,7 @@ class CartService {
   }
 
   Future<CartModel> updateCartItem(String productId, int quantity) async {
-    final data = await ApiService.patch(ApiConfig.cartItem(productId), {
+    final data = await ApiService.put(ApiConfig.cartItem(productId), {
       'quantity': quantity,
     });
     return CartModel.fromJson(data);

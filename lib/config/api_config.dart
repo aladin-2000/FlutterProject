@@ -1,18 +1,26 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 class ApiConfig {
-  // Change this to your computer's local IP if testing on a physical device
-  // For Android emulator, use 10.0.2.2
-  // For iOS simulator, use localhost
-  static const String baseUrl = 'http://10.0.2.2:3000/api';
+  // Automatically picks the right host:
+  //   Web (Chrome)         → localhost
+  //   Android emulator     → 10.0.2.2
+  //   Physical device      → change to your PC's LAN IP, e.g. 192.168.1.x
+  static String get _host {
+    if (kIsWeb) return 'localhost';
+    return '10.0.2.2'; // Android emulator default
+  }
+
+  static String get baseUrl => 'http://$_host:3000/api';
 
   // Auth endpoints
-  static const String login = '$baseUrl/auth/login';
-  static const String register = '$baseUrl/auth/register';
+  static String get login => '$baseUrl/auth/login';
+  static String get register => '$baseUrl/auth/register';
 
   // Categories
-  static const String categories = '$baseUrl/categories';
+  static String get categories => '$baseUrl/categories';
 
   // Products
-  static const String products = '$baseUrl/products';
+  static String get products => '$baseUrl/products';
   static String productSearch(String query) =>
       '$baseUrl/products/search?q=$query';
   static String productsByCategory(String categoryId) =>
@@ -20,12 +28,12 @@ class ApiConfig {
   static String productDetail(String id) => '$baseUrl/products/$id';
 
   // Cart
-  static const String cart = '$baseUrl/cart';
+  static String get cart => '$baseUrl/cart';
   static String cartItem(String productId) => '$baseUrl/cart/$productId';
 
   // Orders
-  static const String orders = '$baseUrl/orders';
+  static String get orders => '$baseUrl/orders';
   static String orderDetail(String id) => '$baseUrl/orders/$id';
-  static const String stripePaymentIntent =
+  static String get stripePaymentIntent =>
       '$baseUrl/orders/stripe/payment-intent';
 }

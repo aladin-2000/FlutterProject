@@ -30,16 +30,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final orderProvider = context.read<OrderProvider>();
     final cart = context.read<CartProvider>();
 
+    // Bug 1 fix: pass cartItems and totalAmount that the provider/service requires
     final order = await orderProvider.placeOrder(
       deliveryAddress: _addressCtrl.text.trim(),
       paymentMethod: _paymentMethod,
       phone: _phoneCtrl.text.trim(),
+      cartItems: cart.items,
+      totalAmount: cart.totalAmount,
     );
 
     if (!mounted) return;
 
     if (order != null) {
       await cart.clearCart();
+      // Bug 5 fix: refresh order list from server so history is up-to-date
+      await orderProvider.loadOrders();
       if (mounted) {
         showDialog(
           context: context,

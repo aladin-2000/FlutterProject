@@ -16,7 +16,7 @@ class AuthService {
       'password': password,
       if (phone != null && phone.isNotEmpty) 'phone': phone,
     }, auth: false);
-    await ApiService.saveToken(data['access_token']);
+    await ApiService.saveToken(data['token']);
     return UserModel.fromJson(data['user']);
   }
 
@@ -29,7 +29,7 @@ class AuthService {
       'email': email,
       'password': password,
     }, auth: false);
-    await ApiService.saveToken(data['access_token']);
+    await ApiService.saveToken(data['token']);
     return UserModel.fromJson(data['user']);
   }
 
