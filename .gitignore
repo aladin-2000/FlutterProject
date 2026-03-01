@@ -1,0 +1,83 @@
+# ═══════════════════════════════════════════════════════════
+#  FoodieExpress — .gitignore
+#  Covers: Flutter (root) + NestJS backend (backend/)
+# ═══════════════════════════════════════════════════════════
+
+# ─── OS / Editor ────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swn
+.atom/
+.history/
+.svn/
+
+# IntelliJ / Android Studio / VS Code
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# ─── Flutter / Dart ─────────────────────────────────────────
+.dart_tool/
+.pub-cache/
+.pub/
+.flutter-plugins
+.flutter-plugins-dependencies
+/build/
+/coverage/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+app.*.symbols
+app.*.map.json
+
+# Android build artefacts
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/local.properties
+/android/.gradle/
+/android/app/google-services.json
+
+# iOS build artefacts
+/ios/Pods/
+/ios/Flutter/Flutter.framework
+/ios/Flutter/Flutter.podspec
+/ios/.symlinks/
+*.pyc
+
+# ─── NestJS / Node ──────────────────────────────────────────
+backend/node_modules/
+backend/dist/
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/*.log
+backend/npm-debug.log*
+backend/yarn-debug.log*
+backend/yarn-error.log*
+backend/pnpm-debug.log*
+
+# ─── Secrets / Environment ──────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+secrets.json
+
+# ─── Logs & Coverage ────────────────────────────────────────
+*.log
+logs/
+coverage/
+
+# ─── Misc ───────────────────────────────────────────────────
+*.class
+*.zip
+*.tar.gz
+migrate_working_dir/
+.swiftpm/
+.buildlog/
+.build/
