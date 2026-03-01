@@ -36,4 +36,17 @@ class ApiConfig {
   static String orderDetail(String id) => '$baseUrl/orders/$id';
   static String get stripePaymentIntent =>
       '$baseUrl/orders/stripe/payment-intent';
+
+  // Admin – Users
+  static String get adminUsers => '$baseUrl/users';
+  static String adminUserById(String id) => '$baseUrl/users/$id';
+  static String adminUserRole(String id) => '$baseUrl/users/$id/role';
+
+  // Admin – Products (reuse product endpoints with auth)
+  static String get adminProducts => '$baseUrl/products';
+  static String adminProductById(String id) => '$baseUrl/products/$id';
+
+  // Admin – Categories
+  static String get adminCategories => '$baseUrl/categories';
+  static String adminCategoryById(String id) => '$baseUrl/categories/$id';
 }

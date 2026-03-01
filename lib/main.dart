@@ -5,6 +5,7 @@ import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
 import 'providers/order_provider.dart';
 import 'providers/product_provider.dart';
+import 'providers/admin_provider.dart';
 
 import 'theme/app_theme.dart';
 
@@ -17,6 +18,7 @@ import 'screens/cart/cart_screen.dart';
 import 'screens/order/checkout_screen.dart';
 import 'screens/order/order_history_screen.dart';
 import 'screens/profile/profile_screen.dart';
+import 'screens/admin/admin_dashboard_screen.dart';
 
 void main() {
   runApp(const FoodieExpressApp());
@@ -33,6 +35,7 @@ class FoodieExpressApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ProductProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => OrderProvider()),
+        ChangeNotifierProvider(create: (_) => AdminProvider()),
       ],
       child: MaterialApp(
         title: 'FoodieExpress',
@@ -48,6 +51,7 @@ class FoodieExpressApp extends StatelessWidget {
           '/checkout': (_) => const CheckoutScreen(),
           '/orders': (_) => const OrderHistoryScreen(),
           '/profile': (_) => const ProfileScreen(),
+          '/admin': (_) => const AdminDashboardScreen(),
         },
         onGenerateRoute: (settings) {
           switch (settings.name) {
